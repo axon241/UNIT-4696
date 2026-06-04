@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#f0f4f8;color:#1e293b;font-size:13px}
+.app{display:flex;min-height:100vh}
+.sidebar{width:210px;background:#1a2744;color:#cbd5e1;flex-shrink:0;display:flex;flex-direction:column}
+.sidebar-header{padding:16px 14px 12px;border-bottom:1px solid #243156}
+.sidebar-header .co{font-size:11px;font-weight:700;color:#f8fafc;letter-spacing:.3px;line-height:1.4}
+.sidebar-header .sub{font-size:10px;color:#64748b;margin-top:2px}
+.sidebar-header .unit{font-size:10px;color:#3b82f6;margin-top:2px}
+nav{flex:1;padding:8px 6px}
+.nav-btn{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border:none;background:transparent;color:#94a3b8;cursor:pointer;border-radius:7px;font-size:12px;font-weight:500;font-family:inherit;margin-bottom:2px;text-align:left;transition:background .15s,color .15s}
+.nav-btn:hover{background:#243156;color:#e2e8f0}
+.nav-btn.active{background:#2563eb;color:#fff}
+.nav-btn i{font-size:16px}
+.sidebar-foot{padding:8px 6px;border-top:1px solid #243156}
+.imp-btn,.exp-btn{display:flex;align-items:center;gap:7px;width:100%;padding:8px 10px;border:1px solid #334155;background:transparent;color:#94a3b8;border-radius:7px;cursor:pointer;font-size:11px;font-family:inherit;margin-bottom:5px}
+.imp-btn:hover,.exp-btn:hover{background:#243156;color:#e2e8f0}
+.main{flex:1;overflow:auto;padding:20px 24px}
+.hdr{background:#1a2744;color:#fff;border-radius:10px 10px 0 0;padding:10px 18px;text-align:center;font-size:14px;font-weight:700;letter-spacing:.3px}
+.hdr2{background:#243156;color:#93c5fd;padding:4px 18px;text-align:center;font-size:11px;margin-bottom:14px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;border-top:3px solid #3b82f6}
+.kpi-label{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.kpi-val{font-size:22px;font-weight:800;color:#0f172a}
+.kpi-sub{font-size:11px;color:#94a3b8;margin-top:3px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin-bottom:16px}
+.card-head{padding:10px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-weight:700;font-size:12px;color:#374151;display:flex;align-items:center;gap:8px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{background:#1a2744}
+thead th{padding:8px 8px;color:#93c5fd;font-weight:600;white-space:nowrap;border-right:1px solid #243156;text-align:center}
+tbody tr{border-bottom:1px solid #f1f5f9}
+tbody tr:hover{background:#f8fafc}
+tbody tr.open-row{background:#fff8f0}
+tbody tr.closed-row{background:#f0fff4}
+tbody tr.pending-row{background:#fffbeb}
+td{padding:7px 8px;white-space:nowrap;border-right:1px solid #f1f5f9;text-align:center}
+td.left{text-align:left}
+td.right{text-align:right}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
+.badge-closed{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.badge-open{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+.badge-pending{background:#fce7f3;color:#9d174d;border:1px solid #f9a8d4}
+.yes-badge{background:#dcfce7;color:#166534;font-size:10px;padding:2px 6px;border-radius:4px;font-weight:700}
+.no-badge{background:#fee2e2;color:#991b1b;font-size:10px;padding:2px 6px;border-radius:4px;font-weight:700}
+.edit-btn{padding:3px 9px;border:1px solid #cbd5e1;border-radius:5px;background:#fff;cursor:pointer;font-size:11px;color:#475569;font-family:inherit}
+.edit-btn:hover{background:#e0e7ff;border-color:#6366f1;color:#4338ca}
+.del-btn{padding:3px 9px;border:1px solid #fca5a5;border-radius:5px;background:#fff;cursor:pointer;font-size:11px;color:#dc2626;font-family:inherit;margin-left:4px}
+.del-btn:hover{background:#fee2e2;border-color:#dc2626;color:#b91c1c}
+.search-row{display:flex;gap:10px;margin-bottom:14px;align-items:center}
+.search-row input,.search-row select{padding:8px 12px;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;background:#fff;color:#1e293b}
+.search-row input{flex:1}
+.progress-bar{height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:4px}
+.progress-fill{height:100%;border-radius:99px}
+.section-hdr{font-size:13px;font-weight:700;color:#374151;margin:16px 0 10px;display:flex;align-items:center;gap:8px}
+.toast{position:fixed;bottom:28px;right:28px;background:#16a34a;color:#fff;padding:11px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:9999}
+.toast.err{background:#dc2626}
+
+/* ── Tally Lock ── */
+.tally-lock-bar{display:flex;align-items:center;gap:10px;background:#1a2744;border-radius:10px;padding:10px 16px;margin-bottom:14px;flex-wrap:wrap}
+.tally-lock-bar .lock-icon{font-size:20px}
+.tally-lock-bar span{font-size:12px;color:#93c5fd;font-weight:600;flex:1}
+.tally-pass-inp{padding:7px 10px;border:1px solid #334155;border-radius:7px;font-size:12px;font-family:inherit;color:#e2e8f0;background:#0f172a;width:160px}
+.tally-pass-inp::placeholder{color:#475569}
+.tally-unlock-btn{padding:7px 16px;border:none;border-radius:7px;background:#2563eb;color:#fff;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit}
+.tally-unlock-btn:hover{background:#1d4ed8}
+.tally-lock-btn{padding:7px 16px;border:none;border-radius:7px;background:#dc2626;color:#fff;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit}
+.tally-lock-btn:hover{background:#b91c1c}
+select.tally-locked{pointer-events:none;opacity:0.5;cursor:not-allowed}
+
+/* ── JC Gap Alert Modal ── */
+.gap-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:10000;display:flex;align-items:center;justify-content:center;animation:fadeIn .15s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.gap-modal{background:#fff;border-radius:14px;padding:0;width:420px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,0.35);overflow:hidden}
+.gap-modal-head{background:#dc2626;color:#fff;padding:16px 20px;display:flex;align-items:center;gap:10px}
+.gap-modal-head .gap-icon{font-size:24px;line-height:1}
+.gap-modal-head-text{flex:1}
+.gap-modal-head-text h3{font-size:15px;font-weight:800;margin:0}
+.gap-modal-head-text p{font-size:11px;color:#fecaca;margin:2px 0 0}
+.gap-modal-body{padding:18px 20px}
+.gap-modal-body .gap-info{font-size:12px;color:#64748b;margin-bottom:12px}
+.gap-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.gap-chip{background:#fef2f2;border:1.5px solid #fca5a5;color:#dc2626;border-radius:8px;padding:5px 12px;font-size:13px;font-weight:800;font-family:monospace}
+.gap-modal-foot{padding:12px 20px;border-top:1px solid #f1f5f9;display:flex;gap:8px;justify-content:flex-end}
+.gap-btn-ok{padding:8px 22px;background:#1d4ed8;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer}
+.gap-btn-ok:hover{background:#1e40af}
+.gap-btn-ignore{padding:8px 16px;background:#fff;color:#64748b;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;font-family:inherit;cursor:pointer}
+.gap-check-btn{padding:5px 13px;border:1px solid #fca5a5;border-radius:6px;background:#fef2f2;cursor:pointer;font-size:11px;font-family:inherit;color:#dc2626;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.month-summary-table{width:100%;border-collapse:collapse;font-size:12px}
+.month-summary-table th{background:#1a2744;color:#93c5fd;padding:8px 12px;text-align:right;font-weight:600;white-space:nowrap}
+.month-summary-table th:first-child{text-align:left}
+.month-summary-table td{padding:8px 12px;border-bottom:1px solid #f1f5f9;text-align:right}
+.month-summary-table td:first-child{text-align:left;font-weight:600}
+.month-summary-table tr:hover td{background:#f8fafc}
+.month-summary-table tfoot td{font-weight:800;background:#f8fafc;border-top:2px solid #e2e8f0}
+
+/* Form styles */
+.form-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin-bottom:16px;max-width:960px}
+.form-section{padding:16px 20px;border-bottom:1px solid #f1f5f9}
+.form-section-title{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.form-grid{display:grid;gap:12px}
+.field label{display:block;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;padding:8px 10px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px;font-family:inherit;color:#1e293b;background:#fff}
+.field input:focus,.field select:focus{outline:2px solid #3b82f6;border-color:transparent}
+.calc-field{padding:8px 10px;border-radius:7px;font-size:13px;font-weight:800;border:1px solid #e2e8f0;background:#f8fafc}
+.btn-cancel{padding:9px 18px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer;font-size:12px;font-family:inherit;color:#64748b}
+.btn-save{padding:9px 20px;border:none;border-radius:8px;background:#1d4ed8;color:#fff;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit}
+.btn-save:hover{background:#1e40af}
+.btn-danger{padding:6px 12px;border:1px solid #fca5a5;border-radius:6px;background:#fff;cursor:pointer;font-size:11px;font-family:inherit;color:#dc2626}
+.btn-add{padding:6px 14px;border:1px solid #93c5fd;border-radius:6px;background:#eff6ff;cursor:pointer;font-size:11px;font-family:inherit;color:#1d4ed8;font-weight:600}
+
+/* Payment box grid */
+.pay-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pay-box{border:1px solid #e2e8f0;border-radius:8px;padding:10px;background:#fafafa}
+.pay-box.cash-box{border-color:#bbf7d0;background:#f0fdf4}
+.pay-box.card-box{border-color:#bfdbfe;background:#eff6ff}
+.pay-box-label{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.pay-box.cash-box .pay-box-label{color:#166534}
+.pay-box.card-box .pay-box-label{color:#1d4ed8}
+.pay-box input{width:100%;padding:7px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;font-family:inherit;background:#fff}
+.pay-date-input{width:100%;padding:5px 8px;border:1px solid #e2e8f0;border-radius:5px;font-size:11px;font-family:inherit;margin-top:4px;color:#64748b}
+
+/* Mechanic manager */
+.mech-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mech-chip{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid #e2e8f0;border-radius:20px;background:#f8fafc;font-size:12px}
+.mech-chip button{background:none;border:none;cursor:pointer;color:#94a3b8;font-size:14px;line-height:1;padding:0}
+.mech-chip button:hover{color:#dc2626}
+.add-mech-row{display:flex;gap:8px;align-items:center}
+.add-mech-row input{flex:1;padding:7px 10px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px;font-family:inherit}
+
+/* ---- Supabase Status ---- */
+.sb-panel{border-top:1px solid #243156;padding:10px 8px;margin-top:2px}
+.sb-title{font-size:10px;font-weight:700;color:#4ade80;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.sb-status{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:7px;font-size:11px;font-weight:600;margin-bottom:4px}
+.sb-status.on{background:#1e2d1e;color:#4ade80;border:1px solid #166534}
+.sb-status.busy{background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd}
+.sb-status.err{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+.sb-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;display:inline-block}
+.sb-dot.green{background:#4ade80}
+.sb-dot.blue{background:#60a5fa;animation:blink 1s infinite}
+.sb-dot.red{background:#f87171}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+/* View-only banner */
+.view-banner{position:fixed;top:0;left:0;right:0;z-index:9999;background:#d97706;color:#fff;text-align:center;padding:8px 16px;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+body.view-mode .app{margin-top:36px}
+body.view-mode .sidebar-foot{display:none}
+
+/* ---- Google Sheets Sync ---- */
+.gs-panel{border-top:1px solid #243156;padding:10px 8px;margin-top:2px}
+.gs-title{font-size:10px;font-weight:700;color:#4ade80;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.gs-status{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:7px;font-size:11px;font-weight:600;margin-bottom:8px}
+.gs-status.off{background:#1e2d1e;color:#4ade80;border:1px solid #166534}
+.gs-status.on{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.gs-status.busy{background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd}
+.gs-status.err{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+.gs-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;display:inline-block}
+.gs-dot.grey{background:#475569}
+.gs-input{width:100%;padding:7px 9px;border:1px solid #334155;border-radius:7px;font-size:11px;font-family:inherit;color:#e2e8f0;background:#0f172a;margin-bottom:6px}
+.gs-input::placeholder{color:#475569}
+.gs-row{display:flex;gap:6px;margin-bottom:6px}
+.gs-btn{flex:1;padding:7px 0;border:none;border-radius:7px;cursor:pointer;font-size:11px;font-weight:700;font-family:inherit}
+.gs-save{background:#1d4ed8;color:#fff}
+.gs-save:hover{background:#1e40af}
+.gs-sync{background:#166534;color:#fff}
+.gs-sync:hover{background:#14532d}
+.gs-guide{background:#243156;color:#93c5fd;border:1px solid #334155;width:100%}
+.gs-guide:hover{background:#1a2744}
+.gs-last{font-size:9px;color:#475569;text-align:center;margin-top:2px}
+.gs-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998;display:flex;align-items:center;justify-content:center}
+.gs-modal{background:#fff;border-radius:14px;padding:0;max-width:640px;width:96%;max-height:92vh;overflow-y:auto;position:relative;box-shadow:0 25px 60px rgba(0,0,0,.35)}
+.gs-modal-head{background:#1a2744;color:#fff;padding:20px 24px 16px;border-radius:14px 14px 0 0;position:sticky;top:0;z-index:1}
+.gs-modal-body{padding:20px 24px}
+.gs-step{background:#f8fafc;border-radius:10px;padding:14px 16px;margin-bottom:12px;border-left:4px solid #3b82f6}
+.gs-step h4{font-size:13px;font-weight:700;color:#1d4ed8;margin-bottom:6px}
+.gs-step p,.gs-step li{font-size:12px;color:#374151;line-height:1.8}
+.gs-step ol{padding-left:18px}
+.gs-code{background:#0f172a;border-radius:8px;padding:14px;font-family:monospace;font-size:10.5px;color:#93c5fd;white-space:pre;overflow-x:auto;margin:8px 0;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="co">SHREE AMBICA FURNISHINGS<br>INDIA PVT LTD</div>
+    <div class="sub">B Laxmi Bazar, Cloth Market, Delhi</div>
+    <div class="unit">DELHI UNIT — 4696 | FY 2026-27</div>
+  </div>
+  <nav id="nav"></nav>
+  <div class="sidebar-foot">
+    <button class="imp-btn" onclick="document.getElementById('fileIn').click()">
+      <i class="ti ti-upload"></i> Import Excel
+    </button>
+    <button class="exp-btn" onclick="exportExcel()">
+      <i class="ti ti-download"></i> Download Excel
+    </button>
+    <input type="file" id="fileIn" accept=".xlsx,.xls" style="display:none" onchange="importExcel(event)">
+    <div style="font-size:10px;color:#475569;text-align:center;margin-top:6px" id="entryCount"></div>
+    <div style="font-size:9px;color:#4ade80;text-align:center;margin-top:3px;display:flex;align-items:center;justify-content:center;gap:4px" id="lsSaveStatus">
+      <span style="width:6px;height:6px;border-radius:50%;background:#4ade80;display:inline-block"></span> Browser mein auto-save ON
+    </div>
+
+    <!-- ===== SUPABASE STATUS PANEL ===== -->
+    <div class="sb-panel">
+      <div class="sb-title">☁️ Supabase Cloud</div>
+      <div class="sb-status on" id="sbStatus">
+        <span class="sb-dot green" id="sbDot"></span>
+        <span id="sbStatusTxt">Connected ✓</span>
+      </div>
+      <div style="font-size:9px;color:#475569;text-align:center;margin-bottom:5px" id="sbLastSync"></div>
+      <!-- Supabase Lock/Unlock -->
+      <div id="sbLockView">
+        <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px;margin-bottom:4px">
+          <div style="font-size:9px;color:#64748b;margin-bottom:4px;text-align:center">🔒 Sync All — Admin</div>
+          <input type="password" id="sbPassInp" placeholder="Password daalo..." style="width:100%;padding:6px 8px;border:1px solid #334155;border-radius:6px;font-size:11px;font-family:inherit;color:#e2e8f0;background:#1e293b;margin-bottom:5px" onkeydown="if(event.key==='Enter')sbUnlock()">
+          <button onclick="sbUnlock()" style="width:100%;padding:6px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">🔓 Unlock Sync</button>
+        </div>
+      </div>
+      <div id="sbUnlockView" style="display:none">
+        <button onclick="sbSyncAll()" style="width:100%;padding:7px 0;background:#166534;color:#fff;border:none;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:4px">☁️ Sync All → Supabase</button>
+        <button onclick="sbLock()" style="width:100%;padding:5px;background:transparent;color:#475569;border:1px solid #334155;border-radius:6px;font-size:10px;cursor:pointer;font-family:inherit">🔒 Lock</button>
+      </div>
+    </div>
+    <!-- ===== GOOGLE SHEETS SYNC PANEL ===== -->
+    <div class="gs-panel">
+      <div class="gs-title">
+        <span style="background:#22c55e;color:#fff;font-size:9px;padding:2px 6px;border-radius:4px;font-weight:800;letter-spacing:.5px">G</span>
+        GOOGLE SHEETS
+      </div>
+      <!-- LOCKED VIEW (default) -->
+      <div id="gsLockView">
+        <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;margin-bottom:6px">
+          <div style="font-size:10px;color:#64748b;margin-bottom:5px;text-align:center">🔒 Admin Password</div>
+          <input type="password" id="gsPassInp" class="gs-input" placeholder="Password daalo..." style="margin-bottom:6px" onkeydown="if(event.key==='Enter')gsUnlock()">
+          <button onclick="gsUnlock()" style="width:100%;padding:7px;background:#1d4ed8;color:#fff;border:none;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">🔓 Unlock</button>
+        </div>
+      </div>
+      <!-- UNLOCKED VIEW (shown after correct password) -->
+      <div id="gsUnlockView" style="display:none">
+        <div class="gs-status off" id="gsStatus">
+          <span class="gs-dot grey" id="gsDot"></span>
+          <span id="gsStatusTxt">Not connected</span>
+        </div>
+        <input class="gs-input" id="gsUrlInp" placeholder="https://script.google.com/macros...">
+        <div class="gs-row">
+          <button class="gs-btn gs-save" onclick="gsSaveUrl()">💾 Save</button>
+          <button class="gs-btn gs-sync" onclick="gsSyncAll()">🔄 Sync All</button>
+        </div>
+        <button class="gs-btn gs-guide" onclick="gsShowGuide()">📋 Setup Guide</button>
+        <div class="gs-last" id="gsLastSync"></div>
+        <button onclick="gsLock()" style="width:100%;margin-top:5px;padding:5px;background:transparent;color:#475569;border:1px solid #334155;border-radius:6px;font-size:10px;cursor:pointer;font-family:inherit">🔒 Lock</button>
+      </div>
+    </div>
+    <!-- ===================================== -->
+  </div>
+</aside>
+<main class="main" id="mainArea"></main>
+</div>
+
+<script>
+let mechanics = ["DD RAWAT JI","BHUPENDRA JI","TRILOK JI","ANIL RAWAT","YOGENDER","RAVI JI"];
+const MONTHS_FY = ["Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan","Feb","Mar"];
+
+// ── DEFAULT SEED DATA (only used if nothing in LocalStorage) ──
+const SEED_DATA = [
+  {id:1,date:"19.5.26",jcNo:"5902",mech:"ANIL RAWAT",cust:"C B SHARMA",check:"YES",mobile:"8527326672",cashEntries:[{amt:0,date:""}],cardEntries:[{amt:1200,date:"19.5.26"}],total:1200,paid:1200,balance:0,status:"CLOSED",billNo:"147",remark:""},
+  {id:2,date:"19.5.26",jcNo:"5903",mech:"DD RAWAT JI",cust:"KUNAL RANA",check:"YES",mobile:"8076441094",cashEntries:[{amt:1500,date:"19.5.26"}],cardEntries:[{amt:900,date:"19.5.26"}],total:2400,paid:2400,balance:0,status:"CLOSED",billNo:"148",remark:""},
+  {id:3,date:"19.5.26",jcNo:"5904",mech:"DD RAWAT JI",cust:"VIKASH",check:"NO",mobile:"9953400848",cashEntries:[{amt:0,date:""}],cardEntries:[{amt:0,date:""}],total:3245,paid:0,balance:3245,status:"OPEN",billNo:"",remark:""},
+  {id:4,date:"19.5.26",jcNo:"5905",mech:"BHUPENDRA JI",cust:"HARJOOT SINGH",check:"YES",mobile:"9999452686",cashEntries:[{amt:0,date:""}],cardEntries:[{amt:1000,date:"19.5.26"}],total:1000,paid:1000,balance:0,status:"CLOSED",billNo:"149",remark:""},
+  {id:5,date:"19.5.26",jcNo:"5906",mech:"BHUPENDRA JI",cust:"IMTIYAZ",check:"YES",mobile:"8376939288",cashEntries:[{amt:5000,date:"19.5.26"}],cardEntries:[{amt:6500,date:"19.5.26"}],total:11500,paid:11500,balance:0,status:"CLOSED",billNo:"150",remark:""},
+  {id:6,date:"19.5.26",jcNo:"5907",mech:"DD RAWAT JI",cust:"CASH SALE",check:"YES",mobile:"9873451013",cashEntries:[{amt:5000,date:"19.5.26"}],cardEntries:[{amt:2000,date:"19.5.26"}],total:7000,paid:7000,balance:0,status:"CLOSED",billNo:"170",remark:""},
+  {id:7,date:"20.5.26",jcNo:"5908",mech:"TRILOK JI",cust:"CASH SALE",check:"YES",mobile:"",cashEntries:[{amt:600,date:"20.5.26"}],cardEntries:[{amt:0,date:""}],total:600,paid:600,balance:0,status:"CLOSED",billNo:"151",remark:""},
+  {id:8,date:"20.5.26",jcNo:"5909",mech:"DD RAWAT JI",cust:"CHANCHAL KUMAR",check:"YES",mobile:"7982238837",cashEntries:[{amt:0,date:""}],cardEntries:[{amt:8400,date:"20.5.26"}],total:8400,paid:8400,balance:0,status:"CLOSED",billNo:"163",remark:""},
+  {id:9,date:"20.5.26",jcNo:"5910",mech:"DD RAWAT JI",cust:"YOGENDER",check:"NO",mobile:"9719535659",cashEntries:[{amt:10000,date:"20.5.26"}],cardEntries:[{amt:0,date:""}],total:34520,paid:10000,balance:24520,status:"OPEN",billNo:"",remark:""},
+  {id:10,date:"20.5.26",jcNo:"5911",mech:"BHUPENDRA JI",cust:"SANDEEP LAL",check:"YES",mobile:"9811048932",cashEntries:[{amt:0,date:""}],cardEntries:[{amt:5248,date:"20.5.26"}],total:5248,paid:5248,balance:0,status:"CLOSED",billNo:"165",remark:""},
+  {id:11,date:"20.5.26",jcNo:"5912",mech:"DD RAWAT JI",cust:"SURJEET SINGH",check:"YES",mobile:"7683082024",cashEntries:[{amt:0,date:""}],cardEntries:[{amt:5820,date:"20.5.26"}],total:5820,paid:5820,balance:0,status:"CLOSED",billNo:"152",remark:""},
+  {id:12,date:"20.5.26",jcNo:"5913",mech:"TRILOK JI",cust:"CASH SALE",check:"YES",mobile:"",cashEntries:[{amt:2600,date:"20.5.26"}],cardEntries:[{amt:0,date:""}],total:2600,paid:2600,balance:0,status:"CLOSED",billNo:"153",remark:""},
+  {id:13,date:"21.5.26",jcNo:"5914",mech:"BHUPENDRA JI",cust:"CASH SALE",check:"YES",mobile:"9868174593",cashEntries:[{amt:7000,date:"21.5.26"}],cardEntries:[{amt:20000,date:"21.5.26"}],total:27000,paid:27005,balance:-5,status:"CLOSED",billNo:"",remark:""},
+  {id:14,date:"21.5.26",jcNo:"5915",mech:"TRILOK JI",cust:"MANOJ",check:"YES",mobile:"6378700382",cashEntries:[{amt:0,date:""}],cardEntries:[{amt:2200,date:"21.5.26"}],total:2200,paid:2200,balance:0,status:"CLOSED",billNo:"166",remark:""},
+  {id:15,date:"22.5.26",jcNo:"5916",mech:"BHUPENDRA JI",cust:"SANJAY SINGH NEGI",check:"NO",mobile:"9781528302",cashEntries:[{amt:10000,date:"22.5.26"}],cardEntries:[{amt:0,date:""}],total:58740,paid:10000,balance:48740,status:"OPEN",billNo:"",remark:""},
+  {id:16,date:"22.5.26",jcNo:"5917",mech:"DD RAWAT JI",cust:"SONAM",check:"YES",mobile:"7889827759",cashEntries:[{amt:0,date:""}],cardEntries:[{amt:7080,date:"22.5.26"}],total:7080,paid:7080,balance:0,status:"CLOSED",billNo:"171",remark:""},
+  {id:17,date:"22.5.26",jcNo:"5918",mech:"TRILOK JI",cust:"RAKESH KUMAR",check:"YES",mobile:"9650977558",cashEntries:[{amt:0,date:""}],cardEntries:[{amt:4400,date:"22.5.26"}],total:4400,paid:4400,balance:0,status:"CLOSED",billNo:"167",remark:""},
+  {id:18,date:"22.5.26",jcNo:"5919",mech:"TRILOK JI",cust:"RAKESH KUMAR",check:"YES",mobile:"9650977558",cashEntries:[{amt:0,date:""}],cardEntries:[{amt:5815,date:"22.5.26"}],total:5815,paid:5815,balance:0,status:"CLOSED",billNo:"172",remark:""},
+  {id:19,date:"22.5.26",jcNo:"5920",mech:"DD RAWAT JI",cust:"ASIF",check:"YES",mobile:"9345980857",cashEntries:[{amt:2000,date:"22.5.26"}],cardEntries:[{amt:8865,date:"22.5.26"}],total:10865,paid:10865,balance:0,status:"CLOSED",billNo:"176",remark:""},
+];
+
+// ── LocalStorage keys ──
+const LS_DATA     = "jc_data_v1";
+const LS_MECHS    = "jc_mechanics_v1";
+const LS_NEXT_ID  = "jc_next_id_v1";
+const LS_TALLY    = "jc_tally_v1";
+
+// ── Load from LocalStorage (or seed) ──
+function lsLoad(){
+  try {
+    const saved = localStorage.getItem(LS_DATA);
+    if(saved){ data = JSON.parse(saved); }
+    else      { data = SEED_DATA.map(r=>({...r})); lsSave(); }
+
+    const savedM = localStorage.getItem(LS_MECHS);
+    if(savedM) mechanics = JSON.parse(savedM);
+
+    const savedId = localStorage.getItem(LS_NEXT_ID);
+    nextId = savedId ? parseInt(savedId) : Math.max(...data.map(r=>r.id),19)+1;
+
+    const savedTally = localStorage.getItem(LS_TALLY);
+    if(savedTally) window._tallyV = JSON.parse(savedTally);
+  } catch(e){ data = SEED_DATA.map(r=>({...r})); }
+}
+
+// ── Save to LocalStorage ──
+function lsSave(){
+  try {
+    localStorage.setItem(LS_DATA, JSON.stringify(data));
+    localStorage.setItem(LS_MECHS, JSON.stringify(mechanics));
+    localStorage.setItem(LS_NEXT_ID, String(nextId));
+    localStorage.setItem(LS_TALLY, JSON.stringify(window._tallyV||{}));
+  } catch(e){ console.warn("LocalStorage save failed",e); }
+}
+
+let data = [];
+window._tallyV = {};
+lsLoad();   // ← load on startup
+
+let screen = "jcregister";
+let editEntry = null;
+let searchQ = "";
+let filterStatus = "ALL";
+window._tallyFilter = window._tallyFilter || "All";
+window._newMechInput = "";
+window._tallyUnlocked = false;
+const TALLY_LOCK_PASS = "987";
+
+const SCREENS = [
+  {id:"dashboard",label:"Report & Dashboard",icon:"ti-layout-dashboard"},
+  {id:"jcregister",label:"JC Register",icon:"ti-list-details"},
+  {id:"newjc",label:"New JC Entry",icon:"ti-plus"},
+  {id:"openjcs",label:"Open JCs",icon:"ti-folder-open"},
+  {id:"mechanics",label:"Mechanics",icon:"ti-tool"},
+  {id:"tally",label:"Tally SOF Confirmed",icon:"ti-report-money"},
+];
+
+function setScreen(s){screen=s;editEntry=null;renderNav();renderMain()}
+function renderNav(){
+  document.getElementById("nav").innerHTML = SCREENS.map(s=>`
+    <button class="nav-btn${screen===s.id?" active":""}" onclick="setScreen('${s.id}')">
+      <i class="ti ${s.icon}" aria-hidden="true"></i>${s.label}
+    </button>`).join("");
+  document.getElementById("entryCount").textContent = data.length+" entries loaded";
+}
+function renderMain(){document.getElementById("mainArea").innerHTML = screens[screen]()}
+
+const inr = n=>"₹"+Math.round(Number(n)||0).toLocaleString("en-IN");
+const pct = (a,b)=>b?Math.round((a/b)*100):0;
+function rowClass(r){return r.status==="CLOSED"?"closed-row":r.status==="OPEN"?"open-row":"pending-row"}
+function badgeHTML(s){
+  if(s==="CLOSED") return `<span class="badge badge-closed">CLOSED</span>`;
+  if(s==="OPEN") return `<span class="badge badge-open">OPEN</span>`;
+  return `<span class="badge badge-pending">PENDING</span>`;
+}
+function checkBadge(v){return v==="YES"?`<span class="yes-badge">YES</span>`:`<span class="no-badge">NO</span>`;}
+function sumEntries(arr){return (arr||[]).reduce((s,e)=>s+(parseFloat(e.amt)||0),0)}
+
+/* ---- form state for new/edit ---- */
+let fState = null;
+
+function blankFState(){
+  const today = new Date();
+  const dd = String(today.getDate()).padStart(2,'0');
+  const mm = String(today.getMonth()+1);
+  const yy = String(today.getFullYear()).slice(-2);
+  const todayStr = dd+"."+mm+"."+yy;
+  return {
+    date:todayStr, jcNo:"", mech:mechanics[0]||"", cust:"", check:"YES", mobile:"",
+    cashEntries:[{amt:"",date:todayStr},{amt:"",date:""},{amt:"",date:""},{amt:"",date:""}],
+    cardEntries:[{amt:"",date:todayStr},{amt:"",date:""},{amt:"",date:""},{amt:"",date:""}],
+    total:"", status:"OPEN", billNo:"", remark:""
+  };
+}
+
+function entryToFState(r){
+  const ce = [...(r.cashEntries||[{amt:r.cash||0,date:r.date}])];
+  const ka = [...(r.cardEntries||[{amt:r.card||0,date:r.date}])];
+  while(ce.length<4) ce.push({amt:"",date:""});
+  while(ka.length<4) ka.push({amt:"",date:""});
+  return {
+    date:r.date, jcNo:r.jcNo, mech:r.mech, cust:r.cust, check:r.check, mobile:r.mobile||"",
+    cashEntries:ce.slice(0,4), cardEntries:ka.slice(0,4),
+    total:r.total, status:r.status, billNo:r.billNo||"", remark:r.remark||""
+  };
+}
+
+function calcTotals(){
+  if(!fState) return {cash:0,card:0,paid:0,balance:0};
+  const cash = sumEntries(fState.cashEntries);
+  const card = sumEntries(fState.cardEntries);
+  const paid = cash+card;
+  const total = parseFloat(fState.total)||0;
+  return {cash, card, paid, balance: total-paid};
+}
+
+function updateCalcDisplay(){
+  const {cash,card,paid,balance} = calcTotals();
+  const set = (id,val,col)=>{const el=document.getElementById(id);if(el){el.textContent=inr(val);if(col)el.style.color=col;}};
+  set("disp_cash",cash,"#16a34a");
+  set("disp_card",card,"#1d4ed8");
+  set("disp_paid",paid,"#16a34a");
+  set("disp_balance",balance,balance>0?"#dc2626":"#16a34a");
+}
+
+function onFChange(field, val){
+  if(!fState) return;
+  fState[field] = val;
+  updateCalcDisplay();
+}
+function onCashAmt(i,v){if(fState){fState.cashEntries[i].amt=v;updateCalcDisplay();}}
+function onCashDate(i,v){if(fState){fState.cashEntries[i].date=v;}}
+function onCardAmt(i,v){if(fState){fState.cardEntries[i].amt=v;updateCalcDisplay();}}
+function onCardDate(i,v){if(fState){fState.cardEntries[i].date=v;}}
+
+function addMechanic(){
+  const inp = document.getElementById("newMechInp");
+  if(!inp) return;
+  const name = inp.value.trim().toUpperCase();
+  if(!name){showToast("Enter mechanic name","err");return;}
+  if(mechanics.includes(name)){showToast("Already exists","err");return;}
+  mechanics.push(name);
+  inp.value="";
+  lsSave();
+  renderMain();
+  showToast("Mechanic added: "+name);
+}
+function removeMechanic(name){
+  if(mechanics.length<=1){showToast("Need at least 1 mechanic","err");return;}
+  mechanics = mechanics.filter(m=>m!==name);
+  if(fState && fState.mech===name) fState.mech = mechanics[0];
+  lsSave();
+  renderMain();
+}
+
+function saveNew(){
+  if(!fState) return;
+  if(!fState.jcNo||!fState.cust){showToast("JC No and Customer required","err");return;}
+  const {cash,card,paid,balance}=calcTotals();
+  const row={
+    id:nextId++,
+    date:fState.date, jcNo:fState.jcNo, mech:fState.mech, cust:fState.cust,
+    check:fState.check, mobile:fState.mobile,
+    cashEntries:fState.cashEntries.map(e=>({...e})),
+    cardEntries:fState.cardEntries.map(e=>({...e})),
+    cash, card,
+    total:parseFloat(fState.total)||0,
+    paid, balance,
+    status:fState.status, billNo:fState.billNo, remark:fState.remark
+  };
+  data.unshift(row);
+  nextId++;
+  lsSave();          // ← browser mein save
+  sbUpsert(row);
+  gsUpsert(row);
+  showToast("JC saved! Supabase + Google Sheets dono mein save ho gaya ✓");
+  fState=null;
+  setScreen("jcregister");
+  // Gap check — agar series mein koi number miss ho toh alert
+  setTimeout(()=>checkAndAlertGaps("save"),400);
+}
+
+function saveEdit(){
+  if(!fState||!editEntry) return;
+  const {cash,card,paid,balance}=calcTotals();
+  const editedId = editEntry.id;
+  data = data.map(r=>r.id===editedId?{
+    ...r,
+    date:fState.date, jcNo:fState.jcNo, mech:fState.mech, cust:fState.cust,
+    check:fState.check, mobile:fState.mobile,
+    cashEntries:fState.cashEntries.map(e=>({...e})),
+    cardEntries:fState.cardEntries.map(e=>({...e})),
+    cash, card,
+    total:parseFloat(fState.total)||0,
+    paid, balance,
+    status:fState.status, billNo:fState.billNo, remark:fState.remark
+  }:r);
+  const updatedRow = data.find(r=>r.id===editedId);
+  editEntry=null; fState=null;
+  lsSave();                          // ← browser mein save
+  if(updatedRow){ sbUpsert(updatedRow); gsUpsert(updatedRow); }
+  showToast("Entry updated! Supabase + Google Sheets dono mein save ho gaya ✓");
+  setScreen("jcregister");
+}
+
+function renderPaymentSection(){
+  const f = fState;
+  return `
+  <div class="form-section">
+    <div class="form-section-title" style="color:#166534"><i class="ti ti-cash" style="font-size:14px"></i> CASH RECEIVED — 4 Installments</div>
+    <div class="pay-grid">
+      ${f.cashEntries.map((e,i)=>`
+      <div class="pay-box cash-box">
+        <div class="pay-box-label">Cash ${i+1} ${i===0?'<span style="font-size:9px;background:#bbf7d0;color:#166534;padding:1px 5px;border-radius:3px">1st</span>':''}</div>
+        <input type="number" placeholder="Amount ₹" value="${e.amt||''}" oninput="onCashAmt(${i},this.value)" style="margin-bottom:5px">
+        <input type="text" placeholder="Date (DD.MM.YY)" value="${e.date||''}" oninput="onCashDate(${i},this.value)" class="pay-date-input">
+      </div>`).join("")}
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:#166534;font-weight:700">Total Cash: <span id="disp_cash" style="color:#16a34a">${inr(sumEntries(f.cashEntries))}</span></div>
+  </div>
+  <div class="form-section">
+    <div class="form-section-title" style="color:#1d4ed8"><i class="ti ti-credit-card" style="font-size:14px"></i> CARD / UPI RECEIVED — 4 Installments</div>
+    <div class="pay-grid">
+      ${f.cardEntries.map((e,i)=>`
+      <div class="pay-box card-box">
+        <div class="pay-box-label">Card/UPI ${i+1} ${i===0?'<span style="font-size:9px;background:#bfdbfe;color:#1d4ed8;padding:1px 5px;border-radius:3px">1st</span>':''}</div>
+        <input type="number" placeholder="Amount ₹" value="${e.amt||''}" oninput="onCardAmt(${i},this.value)" style="margin-bottom:5px">
+        <input type="text" placeholder="Date (DD.MM.YY)" value="${e.date||''}" oninput="onCardDate(${i},this.value)" class="pay-date-input">
+      </div>`).join("")}
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:#1d4ed8;font-weight:700">Total Card/UPI: <span id="disp_card" style="color:#1d4ed8">${inr(sumEntries(f.cardEntries))}</span></div>
+  </div>`;
+}
+
+function renderFormBody(isEdit){
+  const f = fState;
+  const {paid,balance} = calcTotals();
+  return `
+  <div class="form-card">
+    <div class="card-head" style="background:#1a2744;color:#fff">
+      <i class="ti ${isEdit?"ti-edit":"ti-plus"}" style="font-size:16px"></i>
+      ${isEdit?"Edit Job Card — "+f.jcNo:"New Job Card Entry"}
+    </div>
+
+    <!-- Mechanic Manager -->
+    <div class="form-section" style="background:#fffbeb;border-bottom:2px solid #fde68a">
+      <div class="form-section-title" style="color:#92400e"><i class="ti ti-tool" style="font-size:14px"></i> MECHANIC MANAGEMENT — Add / Remove</div>
+      <div class="mech-list">
+        ${mechanics.map(m=>`
+        <div class="mech-chip">
+          <span>${m}</span>
+          <button onclick="removeMechanic('${m}')" title="Remove" style="color:#94a3b8;background:none;border:none;cursor:pointer;font-size:14px">×</button>
+        </div>`).join("")}
+      </div>
+      <div class="add-mech-row">
+        <input id="newMechInp" placeholder="Type new mechanic name..." onkeydown="if(event.key==='Enter')addMechanic()">
+        <button class="btn-add" onclick="addMechanic()"><i class="ti ti-plus" style="font-size:12px"></i> Add Mechanic</button>
+      </div>
+    </div>
+
+    <!-- Basic Info -->
+    <div class="form-section">
+      <div class="form-section-title"><i class="ti ti-file-description" style="font-size:14px"></i> JOB CARD DETAILS</div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:12px">
+        <div class="field"><label>JC Date</label><input value="${f.date}" oninput="onFChange('date',this.value)" placeholder="DD.MM.YY"></div>
+        <div class="field"><label>JC No.</label><input value="${f.jcNo}" oninput="onFChange('jcNo',this.value)" placeholder="e.g. 5921"></div>
+        <div class="field"><label>Mechanic</label>
+          <select onchange="onFChange('mech',this.value)">
+            ${mechanics.map(m=>`<option${m===f.mech?" selected":""}>${m}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="field" style="grid-column:span 2"><label>Customer Name</label><input value="${f.cust}" oninput="onFChange('cust',this.value)" placeholder="Customer name or CASH SALE"></div>
+        <div class="field"><label>Mobile No.</label><input value="${f.mobile}" oninput="onFChange('mobile',this.value)" placeholder="10-digit mobile"></div>
+      </div>
+    </div>
+
+    <!-- Cash entries -->
+    ${renderPaymentSection()}
+
+    <!-- Summary & Status -->
+    <div class="form-section">
+      <div class="form-section-title"><i class="ti ti-calculator" style="font-size:14px"></i> BILLING SUMMARY</div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr 1fr;margin-bottom:12px">
+        <div class="field"><label>Total Amount ₹ (Manual)</label><input type="number" value="${f.total}" oninput="onFChange('total',this.value)" placeholder="Enter total bill"></div>
+        <div class="field"><label>Total Paid ₹ (Auto)</label><div class="calc-field" id="disp_paid" style="color:#16a34a">${inr(paid)}</div></div>
+        <div class="field"><label>Balance ₹ (Auto)</label><div class="calc-field" id="disp_balance" style="color:${balance>0?"#dc2626":"#16a34a"}">${inr(balance)}</div></div>
+        <div class="field"><label>✓ Head Check</label>
+          <select onchange="onFChange('check',this.value)">
+            <option${f.check==="YES"?" selected":""}>YES</option>
+            <option${f.check==="NO"?" selected":""}>NO</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="field"><label>Status</label>
+          <select onchange="onFChange('status',this.value)">
+            <option${f.status==="OPEN"?" selected":""}>OPEN</option>
+            <option${f.status==="CLOSED"?" selected":""}>CLOSED</option>
+            <option${f.status==="PENDING"?" selected":""}>PENDING</option>
+          </select>
+        </div>
+        <div class="field"><label>Bill No.</label><input value="${f.billNo}" oninput="onFChange('billNo',this.value)" placeholder="e.g. 148"></div>
+        <div class="field"><label>Remark / GSTIN</label><input value="${f.remark}" oninput="onFChange('remark',this.value)" placeholder="Remark or GSTIN"></div>
+      </div>
+    </div>
+
+    <div style="padding:16px 20px;display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn-cancel" onclick="fState=null;editEntry=null;setScreen('jcregister')">Cancel</button>
+      <button class="btn-save" onclick="${isEdit?"saveEdit()":"saveNew()"}">
+        <i class="ti ${isEdit?"ti-device-floppy":"ti-plus"}" style="font-size:13px"></i>
+        ${isEdit?"Save Changes":"Add Job Card"}
+      </button>
+    </div>
+  </div>`;
+}
+
+const screens = {
+  jcregister(){
+    if(fState && editEntry){
+      return `<div style="font-size:18px;font-weight:700;margin-bottom:14px">Edit JC — ${editEntry.jcNo}</div>${renderFormBody(true)}`;
+    }
+    const filtered = data.filter(r=>{
+      const ms = filterStatus==="ALL"||r.status===filterStatus;
+      const mq = !searchQ||[r.jcNo,r.cust,r.mobile,r.mech,r.remark].some(x=>String(x||"").toLowerCase().includes(searchQ.toLowerCase()));
+      return ms&&mq;
+    });
+    filtered.sort((a,b)=>Number(b.jcNo||0)-Number(a.jcNo||0));
+    const totalCash = filtered.reduce((s,r)=>s+(r.cash||0),0);
+    const totalCard = filtered.reduce((s,r)=>s+(r.card||0),0);
+    return `
+    <div class="hdr">JOB CARD REGISTER &nbsp;|&nbsp; Unit: 4696 &nbsp;|&nbsp; FY 2026-27</div>
+    <div class="hdr2">SHREE AMBICA FURNISHINGS INDIA PVT LTD — B Laxmi Bazar, Cloth Market, Delhi - 110006</div>
+    <div class="search-row">
+      <input placeholder="Search JC No, Customer, Mobile, Mechanic..." value="${searchQ}" oninput="searchQ=this.value;renderMain()">
+      <select onchange="filterStatus=this.value;renderMain()">
+        <option value="ALL"${filterStatus==="ALL"?" selected":""}>All Status</option>
+        <option value="CLOSED"${filterStatus==="CLOSED"?" selected":""}>Closed</option>
+        <option value="OPEN"${filterStatus==="OPEN"?" selected":""}>Open</option>
+        <option value="PENDING"${filterStatus==="PENDING"?" selected":""}>Pending</option>
+      </select>
+      <span style="font-size:11px;color:#64748b">${filtered.length} / ${data.length} entries</span>
+      <button class="gap-check-btn" onclick="checkAndAlertGaps('manual')" title="JC series mein koi gap check karo">⚠️ Series Gap Check</button>
+      <button class="edit-btn" style="background:#1d4ed8;color:#fff;border-color:#1d4ed8" onclick="fState=blankFState();setScreen('newjc')">+ New JC</button>
+    </div>
+    <div class="card"><div class="tbl-wrap"><table>
+    <thead><tr>
+      <th>DATE</th><th>JC NO.</th><th>MECHANIC</th><th>CUSTOMER NAME</th>
+      <th>✓ HEAD</th><th>MOBILE NO.</th>
+      <th>CASH</th><th>CARD/UPI</th>
+      <th>TOTAL AMT ₹</th><th>PAID AMT ₹</th><th>BALANCE ₹</th>
+      <th>STATUS</th><th>BILL NO.</th><th>REMARK/GSTIN</th><th></th>
+    </tr></thead>
+    <tbody>
+    ${filtered.map(r=>`<tr class="${rowClass(r)}">
+      <td>${r.date}</td>
+      <td style="font-weight:700;color:#1d4ed8">${r.jcNo}</td>
+      <td class="left">${r.mech}</td>
+      <td class="left" style="font-weight:600">${r.cust}</td>
+      <td>${checkBadge(r.check)}</td>
+      <td>${r.mobile||""}</td>
+      <td class="right" style="color:#16a34a">${(r.cash||0)?inr(r.cash):""}</td>
+      <td class="right" style="color:#2563eb">${(r.card||0)?inr(r.card):""}</td>
+      <td class="right" style="font-weight:700">${inr(r.total)}</td>
+      <td class="right" style="color:#16a34a;font-weight:700">${inr(r.paid)}</td>
+      <td class="right" style="color:${r.balance>0?"#dc2626":r.balance<0?"#d97706":"#64748b"};font-weight:700">${r.balance!==0?inr(r.balance):"-"}</td>
+      <td>${badgeHTML(r.status)}</td>
+      <td style="font-weight:600;color:#475569">${r.billNo||""}</td>
+      <td class="left" style="color:#94a3b8;font-size:11px">${r.remark||""}</td>
+      <td style="white-space:nowrap"><button class="edit-btn" onclick="openEdit(${r.id})"><i class="ti ti-edit" style="font-size:12px"></i> Edit</button><button class="del-btn" onclick="deleteRow(${r.id})"><i class="ti ti-trash" style="font-size:12px"></i> Del</button></td>
+    </tr>`).join("")}
+    </tbody>
+    <tfoot><tr style="background:#1a2744;color:#fff;font-weight:700">
+      <td colspan="6" style="color:#93c5fd;padding:8px;text-align:right">TOTALS →</td>
+      <td class="right" style="color:#86efac">${inr(totalCash)}</td>
+      <td class="right" style="color:#93c5fd">${inr(totalCard)}</td>
+      <td class="right">${inr(filtered.reduce((s,r)=>s+r.total,0))}</td>
+      <td class="right" style="color:#86efac">${inr(filtered.reduce((s,r)=>s+r.paid,0))}</td>
+      <td class="right" style="color:#fca5a5">${inr(filtered.reduce((s,r)=>s+r.balance,0))}</td>
+      <td colspan="4"></td>
+    </tr></tfoot>
+    </table></div></div>`;
+  },
+
+  newjc(){
+    if(!fState) fState = blankFState();
+    return `
+    <div style="font-size:18px;font-weight:700;margin-bottom:14px;color:#0f172a">New JC Entry</div>
+    ${renderFormBody(false)}`;
+  },
+
+  dashboard(){
+    const totalBilled=data.reduce((s,r)=>s+r.total,0);
+    const totalPaid=data.reduce((s,r)=>s+r.paid,0);
+    const totalBalance=data.reduce((s,r)=>s+r.balance,0);
+    const totalCash=data.reduce((s,r)=>s+(r.cash||0),0);
+    const totalCard=data.reduce((s,r)=>s+(r.card||0),0);
+    const openJCs=data.filter(r=>r.status==="OPEN");
+    const pendingJCs=data.filter(r=>r.status==="PENDING");
+    const closedNoBill=data.filter(r=>r.status==="CLOSED"&&!r.billNo);
+    const cp=pct(totalPaid,totalBilled);
+    const monthMap={};
+    MONTHS_FY.forEach(m=>monthMap[m]={month:m,jcs:0,total:0,cash:0,card:0,paid:0,balance:0});
+    data.forEach(r=>{
+      const parts=r.date.split(".");
+      if(parts.length<2) return;
+      const mo=parseInt(parts[1],10);
+      const mName=["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][mo]||"";
+      if(monthMap[mName]){monthMap[mName].jcs++;monthMap[mName].total+=r.total;monthMap[mName].cash+=(r.cash||0);monthMap[mName].card+=(r.card||0);monthMap[mName].paid+=r.paid;monthMap[mName].balance+=r.balance;}
+    });
+    const monthRows=MONTHS_FY.map(m=>monthMap[m]).filter(m=>m.jcs>0);
+    return `
+    <div class="hdr">REPORT & DASHBOARD — SHREE AMBICA FURNISHINGS INDIA PVT LTD</div>
+    <div class="hdr2">Unit 4696 | FY 2026-27 | B Laxmi Bazar, Cloth Market, Delhi - 110006</div>
+    <div class="section-hdr"><i class="ti ti-chart-bar" style="font-size:16px;color:#3b82f6"></i> KEY PERFORMANCE INDICATORS</div>
+    <div class="kpi-grid">
+      <div class="kpi-card" style="border-top-color:#3b82f6"><div class="kpi-label">Total Billed</div><div class="kpi-val">${inr(totalBilled)}</div><div class="kpi-sub">${data.length} job cards</div></div>
+      <div class="kpi-card" style="border-top-color:#16a34a">
+        <div class="kpi-label">Total Collected</div><div class="kpi-val" style="color:#16a34a">${inr(totalPaid)}</div>
+        <div class="kpi-sub">${cp}% rate<div class="progress-bar"><div class="progress-fill" style="width:${cp}%;background:${cp>=80?"#16a34a":cp>=50?"#f59e0b":"#dc2626"}"></div></div></div>
+      </div>
+      <div class="kpi-card" style="border-top-color:#dc2626"><div class="kpi-label">Balance Pending</div><div class="kpi-val" style="color:#dc2626">${inr(totalBalance)}</div><div class="kpi-sub">${openJCs.length} open + ${pendingJCs.length} pending</div></div>
+      <div class="kpi-card" style="border-top-color:#f59e0b"><div class="kpi-label">Cash Collected</div><div class="kpi-val" style="color:#d97706">${inr(totalCash)}</div><div class="kpi-sub">Card/UPI: ${inr(totalCard)}</div></div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card" style="border-top-color:#8b5cf6"><div class="kpi-label">Open JCs</div><div class="kpi-val" style="color:#7c3aed">${openJCs.length}</div><div class="kpi-sub">Balance: ${inr(openJCs.reduce((s,r)=>s+r.balance,0))}</div></div>
+      <div class="kpi-card" style="border-top-color:#ec4899"><div class="kpi-label">Closed JCs</div><div class="kpi-val" style="color:#db2777">${data.filter(r=>r.status==="CLOSED").length}</div><div class="kpi-sub">${closedNoBill.length} without bill no.</div></div>
+      <div class="kpi-card" style="border-top-color:#06b6d4"><div class="kpi-label">Total JCs</div><div class="kpi-val">${data.length}</div><div class="kpi-sub">FY 2026-27</div></div>
+      <div class="kpi-card" style="border-top-color:#10b981"><div class="kpi-label">Collection %</div><div class="kpi-val" style="color:${cp>=80?"#16a34a":cp>=50?"#d97706":"#dc2626"}">${cp}%</div><div class="kpi-sub">${inr(totalPaid)} of ${inr(totalBilled)}</div></div>
+    </div>
+    <div class="section-hdr"><i class="ti ti-calendar" style="font-size:16px;color:#3b82f6"></i> MONTHLY SALES SUMMARY — FY 2026-27 (April to March)</div>
+    <div class="card"><div class="tbl-wrap"><table class="month-summary-table">
+    <thead><tr><th style="text-align:left">Month</th><th>JCs</th><th>Total Billed</th><th>Cash</th><th>Card/UPI</th><th>Total Paid</th><th>Balance</th><th>Collection %</th></tr></thead>
+    <tbody>
+    ${monthRows.map(m=>{const mcp=pct(m.paid,m.total);return`<tr>
+      <td>${m.month} ${["Jan","Feb","Mar"].includes(m.month)?"2027":"2026"}</td><td>${m.jcs}</td><td>${inr(m.total)}</td>
+      <td style="color:#16a34a">${inr(m.cash)}</td><td style="color:#2563eb">${inr(m.card)}</td>
+      <td style="color:#16a34a;font-weight:700">${inr(m.paid)}</td>
+      <td style="color:#dc2626">${inr(m.balance)}</td>
+      <td style="color:${mcp>=80?"#16a34a":mcp>=50?"#d97706":"#dc2626"};font-weight:700">${mcp}%</td>
+    </tr>`;}).join("")}
+    </tbody>
+    <tfoot><tr>
+      <td>TOTAL</td><td>${monthRows.reduce((s,m)=>s+m.jcs,0)}</td>
+      <td>${inr(monthRows.reduce((s,m)=>s+m.total,0))}</td>
+      <td style="color:#16a34a">${inr(monthRows.reduce((s,m)=>s+m.cash,0))}</td>
+      <td style="color:#2563eb">${inr(monthRows.reduce((s,m)=>s+m.card,0))}</td>
+      <td style="color:#16a34a">${inr(monthRows.reduce((s,m)=>s+m.paid,0))}</td>
+      <td style="color:#dc2626">${inr(monthRows.reduce((s,m)=>s+m.balance,0))}</td>
+      <td style="color:${cp>=80?"#16a34a":cp>=50?"#d97706":"#dc2626"}">${cp}%</td>
+    </tr></tfoot>
+    </table></div></div>
+    <div class="section-hdr"><i class="ti ti-folder-open" style="font-size:16px;color:#d97706"></i> OPEN JC DETAILS — PENDING COLLECTION</div>
+    ${openJCs.length===0?`<div style="color:#94a3b8;font-size:12px;padding:10px 0">No open JCs</div>`:`
+    <div class="card"><div class="tbl-wrap"><table>
+    <thead><tr><th>JC NO.</th><th>DATE</th><th>MECHANIC</th><th>CUSTOMER</th><th>MOBILE</th><th>TOTAL AMT</th><th>PAID AMT</th><th>BALANCE DUE</th><th></th></tr></thead>
+    <tbody>${openJCs.map(r=>`<tr class="open-row">
+      <td style="font-weight:700;color:#d97706">${r.jcNo}</td><td>${r.date}</td>
+      <td class="left">${r.mech}</td><td class="left" style="font-weight:600">${r.cust}</td><td>${r.mobile||""}</td>
+      <td class="right">${inr(r.total)}</td><td class="right" style="color:#16a34a">${inr(r.paid)}</td>
+      <td class="right" style="color:#dc2626;font-weight:800">${inr(r.balance)}</td>
+      <td style="white-space:nowrap"><button class="edit-btn" onclick="openEdit(${r.id});setScreen('jcregister')"><i class="ti ti-edit" style="font-size:12px"></i> Edit</button><button class="del-btn" onclick="deleteRow(${r.id})"><i class="ti ti-trash" style="font-size:12px"></i> Del</button></td>
+    </tr>`).join("")}</tbody>
+    <tfoot><tr style="background:#fff8e7;font-weight:700">
+      <td colspan="5" style="text-align:right;padding:8px;color:#92400e">TOTAL →</td>
+      <td class="right">${inr(openJCs.reduce((s,r)=>s+r.total,0))}</td>
+      <td class="right" style="color:#16a34a">${inr(openJCs.reduce((s,r)=>s+r.paid,0))}</td>
+      <td class="right" style="color:#dc2626">${inr(openJCs.reduce((s,r)=>s+r.balance,0))}</td>
+      <td></td>
+    </tr></tfoot>
+    </table></div></div>`}
+    <div class="section-hdr"><i class="ti ti-alert-circle" style="font-size:16px;color:#dc2626"></i> PENDING BILLS — CLOSED JCs WITHOUT BILL NO.</div>
+    ${closedNoBill.length===0?`<div style="color:#16a34a;font-size:12px;padding:10px 0">All closed JCs have bill numbers.</div>`:`
+    <div class="card"><div class="tbl-wrap"><table>
+    <thead><tr><th>JC NO.</th><th>DATE</th><th>MECHANIC</th><th>CUSTOMER</th><th>TOTAL AMT</th><th>PAID AMT</th><th>BALANCE</th><th></th></tr></thead>
+    <tbody>${closedNoBill.map(r=>`<tr style="background:#fff1f2">
+      <td style="font-weight:700;color:#dc2626">${r.jcNo}</td><td>${r.date}</td>
+      <td class="left">${r.mech}</td><td class="left" style="font-weight:600">${r.cust}</td>
+      <td class="right">${inr(r.total)}</td><td class="right" style="color:#16a34a">${inr(r.paid)}</td>
+      <td class="right" style="color:${r.balance>0?"#dc2626":"#64748b"}">${r.balance?inr(r.balance):"-"}</td>
+      <td style="white-space:nowrap"><button class="edit-btn" onclick="openEdit(${r.id});setScreen('jcregister')"><i class="ti ti-edit" style="font-size:12px"></i> Add Bill No.</button><button class="del-btn" onclick="deleteRow(${r.id})"><i class="ti ti-trash" style="font-size:12px"></i> Del</button></td>
+    </tr>`).join("")}</tbody>
+    </table></div></div>`}`;
+  },
+
+  openjcs(){
+    const open=data.filter(r=>r.status==="OPEN");
+    const pend=data.filter(r=>r.status==="PENDING");
+    const both=[...open,...pend];
+    return `
+    <div style="font-size:18px;font-weight:700;margin-bottom:4px">Open JCs — Pending Collection</div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:16px">${open.length} Open · ${pend.length} Pending · Total Balance: ${inr(both.reduce((s,r)=>s+r.balance,0))}</div>
+    <div class="card"><div class="tbl-wrap"><table>
+    <thead><tr><th>STATUS</th><th>JC NO.</th><th>DATE</th><th>MECHANIC</th><th>CUSTOMER</th><th>MOBILE</th><th>TOTAL</th><th>PAID</th><th>BALANCE</th><th></th></tr></thead>
+    <tbody>${both.map(r=>`<tr class="${rowClass(r)}">
+      <td>${badgeHTML(r.status)}</td>
+      <td style="font-weight:700;color:#d97706">${r.jcNo}</td>
+      <td>${r.date}</td><td class="left">${r.mech}</td>
+      <td class="left" style="font-weight:600">${r.cust}</td><td>${r.mobile||""}</td>
+      <td class="right">${inr(r.total)}</td>
+      <td class="right" style="color:#16a34a">${inr(r.paid)}</td>
+      <td class="right" style="color:#dc2626;font-weight:800">${inr(r.balance)}</td>
+      <td style="white-space:nowrap"><button class="edit-btn" onclick="openEdit(${r.id})"><i class="ti ti-edit" style="font-size:12px"></i> Edit</button><button class="del-btn" onclick="deleteRow(${r.id})"><i class="ti ti-trash" style="font-size:12px"></i> Del</button></td>
+    </tr>`).join("")}</tbody>
+    <tfoot><tr style="background:#1a2744;color:#fff;font-weight:700">
+      <td colspan="6" style="color:#93c5fd;padding:8px;text-align:right">TOTALS →</td>
+      <td class="right">${inr(both.reduce((s,r)=>s+r.total,0))}</td>
+      <td class="right" style="color:#86efac">${inr(both.reduce((s,r)=>s+r.paid,0))}</td>
+      <td class="right" style="color:#fca5a5">${inr(both.reduce((s,r)=>s+r.balance,0))}</td>
+      <td></td>
+    </tr></tfoot>
+    </table></div></div>`;
+  },
+
+  mechanics(){
+    const mechStats=mechanics.map(m=>{
+      const jobs=data.filter(r=>r.mech===m);
+      const billed=jobs.reduce((s,r)=>s+r.total,0);
+      const paid=jobs.reduce((s,r)=>s+r.paid,0);
+      const bal=jobs.reduce((s,r)=>s+r.balance,0);
+      const cp=pct(paid,billed);
+      return {name:m,jobs:jobs.length,billed,paid,bal,cp};
+    }).filter(m=>m.jobs>0).sort((a,b)=>b.billed-a.billed);
+    const maxB=Math.max(...mechStats.map(m=>m.billed),1);
+    return `
+    <div style="font-size:18px;font-weight:700;margin-bottom:4px">Mechanics Performance</div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:16px">Collection rate & billing by mechanic — FY 2026-27</div>
+    ${mechStats.map(m=>`
+    <div class="card" style="margin-bottom:12px"><div style="padding:14px 16px">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px">
+        <div style="width:40px;height:40px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#1d4ed8">${m.name.split(" ").map(x=>x[0]).join("").slice(0,2)}</div>
+        <div style="flex:1"><div style="font-weight:700;font-size:14px">${m.name}</div><div style="font-size:11px;color:#64748b">${m.jobs} Job Cards</div></div>
+        <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:${m.cp>=80?"#16a34a":m.cp>=50?"#d97706":"#dc2626"}">${m.cp}%</div><div style="font-size:10px;color:#64748b">Collection</div></div>
+        <div style="text-align:right"><div style="font-weight:700;color:#1d4ed8">${inr(m.billed)}</div><div style="font-size:10px;color:#64748b">Billed</div></div>
+        <div style="text-align:right"><div style="font-weight:700;color:#16a34a">${inr(m.paid)}</div><div style="font-size:10px;color:#64748b">Collected</div></div>
+        <div style="text-align:right"><div style="font-weight:700;color:#dc2626">${inr(m.bal)}</div><div style="font-size:10px;color:#64748b">Balance</div></div>
+      </div>
+      <div style="margin-bottom:6px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:3px"><span>Collection Rate</span><span>${m.cp}%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${m.cp}%;background:${m.cp>=80?"#16a34a":m.cp>=50?"#f59e0b":"#dc2626"}"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:3px"><span>Billing Share</span><span>${pct(m.billed,maxB)}% of top</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct(m.billed,maxB)}%;background:#3b82f6"></div></div>
+      </div>
+    </div></div>`).join("")}`;
+  },
+
+  tally(){
+    const tv = window._tallyV;
+    const vCount = Object.values(tv).filter(v=>v==="Verified"||v==="T"||v==="S").length;
+    const cashData = data.filter(r=>(r.cash||0)>0);
+    const cashTotal = cashData.reduce((s,r)=>s+(r.cash||0),0);
+    const TALLY_OPTS = ["Pending","Verified","T","S"];
+    const TALLY_STYLES = {
+      "Pending":  {bg:"#fff",border:"#e2e8f0",color:"#64748b"},
+      "Verified": {bg:"#dcfce7",border:"#86efac",color:"#16a34a"},
+      "T":        {bg:"#eff6ff",border:"#93c5fd",color:"#1d4ed8"},
+      "S":        {bg:"#fef3c7",border:"#fcd34d",color:"#92400e"},
+    };
+    // Filter counts for each type
+    const pendCount = cashData.filter(r=>(tv[r.id]||"Pending")==="Pending").length;
+    const verCount  = cashData.filter(r=>(tv[r.id]||"Pending")==="Verified").length;
+    const tCount    = cashData.filter(r=>(tv[r.id]||"Pending")==="T").length;
+    const sCount    = cashData.filter(r=>(tv[r.id]||"Pending")==="S").length;
+    const curFilter = window._tallyFilter || "All";
+    const filteredData = curFilter === "All" ? cashData : cashData.filter(r=>(tv[r.id]||"Pending")===curFilter);
+    const filteredTotal = filteredData.reduce((s,r)=>s+(r.cash||0),0);
+    return `
+    <div style="font-size:18px;font-weight:700;margin-bottom:4px">Tally SOF Confirmed</div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:16px">Statement of Funds — Cash verification only</div>
+
+    ${window._tallyUnlocked ? `
+    <div class="tally-lock-bar" style="background:#14532d">
+      <span class="lock-icon">🔓</span>
+      <span style="color:#86efac">Tally Confirm Unlocked hai — Changes allowed hain</span>
+      <button class="tally-lock-btn" onclick="window._tallyUnlocked=false;renderMain()">🔒 Lock Karo</button>
+    </div>` : `
+    <div class="tally-lock-bar">
+      <span class="lock-icon">🔒</span>
+      <span>Tally Confirm locked hai — Unlock karo changes ke liye</span>
+      <input class="tally-pass-inp" id="tallyPassInp" type="password" placeholder="Password daalo..." onkeydown="if(event.key==='Enter')tallyUnlock()">
+      <button class="tally-unlock-btn" onclick="tallyUnlock()">🔓 Unlock</button>
+    </div>`}
+    <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px">
+      <div class="kpi-card" style="border-top-color:#16a34a"><div class="kpi-label">Total Cash</div><div class="kpi-val" style="color:#16a34a">${inr(cashTotal)}</div></div>
+      <div class="kpi-card" style="border-top-color:#8b5cf6"><div class="kpi-label">Verified</div><div class="kpi-val" style="color:#7c3aed">${vCount} / ${cashData.length}</div></div>
+      <div class="kpi-card" style="border-top-color:#94a3b8"><div class="kpi-label">Pending</div><div class="kpi-val">${cashData.length-vCount}</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <span style="font-size:12px;font-weight:700;color:#374151">Filter:</span>
+      ${[
+        {label:"All",count:cashData.length,bg:"#1a2744",color:"#fff",activeBg:"#1a2744",activeBorder:"#1a2744"},
+        {label:"Pending",count:pendCount,bg:"#fff",color:"#64748b",activeBg:"#f1f5f9",activeBorder:"#94a3b8"},
+        {label:"Verified",count:verCount,bg:"#dcfce7",color:"#16a34a",activeBg:"#dcfce7",activeBorder:"#16a34a"},
+        {label:"T",count:tCount,bg:"#eff6ff",color:"#1d4ed8",activeBg:"#eff6ff",activeBorder:"#1d4ed8"},
+        {label:"S",count:sCount,bg:"#fef3c7",color:"#92400e",activeBg:"#fef3c7",activeBorder:"#d97706"},
+      ].map(f=>{
+        const isActive = curFilter===f.label;
+        return `<button onclick="window._tallyFilter='${f.label}';renderMain()" style="padding:5px 14px;border-radius:20px;border:2px solid ${isActive?f.activeBorder:'#e2e8f0'};background:${isActive?f.activeBg:f.bg};color:${f.color};cursor:pointer;font-size:12px;font-weight:${isActive?'800':'600'};font-family:inherit;transition:all .15s;box-shadow:${isActive?'0 0 0 3px '+f.activeBorder+'33':'none'}">${f.label} <span style="background:${isActive?'rgba(0,0,0,0.12)':'#e2e8f0'};color:${f.color};border-radius:99px;padding:1px 7px;font-size:11px;margin-left:3px">${f.count}</span></button>`;
+      }).join("")}
+    </div>
+    <div class="card"><div class="tbl-wrap"><table>
+    <thead><tr>
+      <th>JC NO.</th><th>DATE</th><th>CUSTOMER NAME</th>
+      <th>CASH ₹</th><th>STATUS</th><th>TALLY CONFIRM</th>
+    </tr></thead>
+    <tbody>
+    ${filteredData.length===0?`<tr><td colspan="6" style="text-align:center;padding:24px;color:#94a3b8;font-size:13px">Koi record nahi mila "${curFilter}" filter mein</td></tr>`:""}
+    ${filteredData.map(r=>{
+      const cur = tv[r.id]||"Pending";
+      const s = TALLY_STYLES[cur]||TALLY_STYLES["Pending"];
+      const cashInst = (r.cashEntries||[]).filter(e=>Number(e.amt||0)>0);
+      const instList = cashInst.length > 0 ? cashInst : [{amt:r.cash||0, date:r.date||""}];
+      return instList.map((inst, idx) => `<tr class="${rowClass(r)}">
+      <td style="font-weight:700;color:#1d4ed8">${idx===0 ? r.jcNo : ""}</td>
+      <td style="color:#475569">${inst.date||r.date}</td>
+      <td class="left" style="font-weight:600">${idx===0 ? r.cust : '<span style="color:#94a3b8;font-size:11px">↳ installment '+(idx+1)+'</span>'}</td>
+      <td class="right" style="color:#16a34a;font-weight:700">${inr(Number(inst.amt||0))}</td>
+      <td>${idx===0 ? badgeHTML(r.status) : ""}</td>
+      <td>${idx===0 ? `
+        <select onchange="window._tallyV[${r.id}]=this.value;lsSave();renderMain()"
+          class="${window._tallyUnlocked ? '' : 'tally-locked'}"
+          ${window._tallyUnlocked ? '' : 'disabled title="Unlock karein pehle"'}
+          style="padding:4px 8px;border:1px solid ${s.border};border-radius:5px;background:${s.bg};cursor:${window._tallyUnlocked?'pointer':'not-allowed'};font-size:11px;color:${s.color};font-family:inherit;font-weight:600;outline:none">
+          ${TALLY_OPTS.map(o=>`<option value="${o}"${cur===o?" selected":""}>${o}</option>`).join("")}
+        </select>` : ""}
+      </td>
+    </tr>`).join("");}).join("")}
+    </tbody>
+    <tfoot><tr style="background:#1a2744;color:#fff;font-weight:700">
+      <td colspan="3" style="color:#93c5fd;padding:8px;text-align:right">${curFilter==="All"?"TOTAL CASH →":"FILTERED TOTAL →"}</td>
+      <td class="right" style="color:#86efac">${inr(filteredTotal)}</td>
+      <td colspan="2"></td>
+    </tr></tfoot>
+    </table></div></div>`;
+  }
+};
+
+function importExcel(ev){
+  const file=ev.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:"binary"});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:""});
+      if(!rows.length){showToast("No data found","err");return;}
+      data=rows.map((r,i)=>{
+        const cash=Number(r["CASH"]||r["Cash"]||r["cash"]||0);
+        const card=Number(r["CARD/UPI"]||r["Card/UPI"]||r["card"]||0);
+        const total=Number(r["TOTAL AMT ₹"]||r["TOTAL AMT"]||r["Total"]||r["total"]||cash+card);
+        const paid=Number(r["PAID AMT ₹"]||r["PAID AMT"]||r["Paid"]||r["paid"]||cash+card);
+        const bal=Number(r["BALANCE ₹"]||r["BALANCE"]||r["Balance"]||r["balance"]||(total-paid));
+        return{
+          id:nextId++,
+          date:String(r["DATE"]||r["Date"]||r["date"]||""),
+          jcNo:String(r["JC NO."]||r["JC No"]||r["JC NO"]||r["jcNo"]||""),
+          mech:String(r["MECHANIC"]||r["Mechanic"]||r["mech"]||""),
+          cust:String(r["CUSTOMER NAME"]||r["Customer Name"]||r["cust"]||""),
+          check:String(r["✓ HEAD"]||r["CHECK"]||r["check"]||"YES"),
+          mobile:String(r["MOBILE NO."]||r["Mobile No"]||r["mobile"]||""),
+          cashEntries:[{amt:cash,date:String(r["DATE"]||"")}],
+          cardEntries:[{amt:card,date:String(r["DATE"]||"")}],
+          cash,card,total,paid,
+          balance:isNaN(bal)?total-paid:bal,
+          status:String(r["STATUS"]||r["Status"]||r["status"]||"OPEN").toUpperCase(),
+          billNo:String(r["BILL NO."]||r["Bill No"]||r["billNo"]||""),
+          remark:String(r["REMARK / GSTIN"]||r["Remark"]||r["remark"]||""),
+        };
+      });
+      showToast("Imported "+data.length+" entries! Browser mein save ho gaya ✓");
+      lsSave();
+      renderNav();renderMain();
+    }catch(err){showToast("Failed to read file","err");}
+  };
+  reader.readAsBinaryString(file);
+  ev.target.value="";
+}
+
+function exportExcel(){
+  const rows=data.map(r=>({
+    "DATE":r.date,"JC NO.":r.jcNo,"MECHANIC":r.mech,"CUSTOMER NAME":r.cust,
+    "✓ HEAD":r.check,"MOBILE NO.":r.mobile,
+    "CASH":r.cash||0,"CARD/UPI":r.card||0,
+    "TOTAL AMT ₹":r.total,"PAID AMT ₹":r.paid,"BALANCE ₹":r.balance,
+    "STATUS":r.status,"BILL NO.":r.billNo,"REMARK / GSTIN":r.remark,
+  }));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,"JOB CARD REGISTER");
+  XLSX.writeFile(wb,"Shree_Ambica_JC_Register_"+new Date().toISOString().slice(0,10)+".xlsx");
+  showToast("Excel downloaded!");
+}
+
+// ================================================================
+//  JC SERIES GAP DETECTION
+// ================================================================
+function parseJcDate(d){
+  // D.M.YY → Date object
+  if(!d) return null;
+  const p=d.split(".");
+  if(p.length<3) return null;
+  return new Date(2000+parseInt(p[2]),parseInt(p[1])-1,parseInt(p[0]));
+}
+const GAP_CHECK_FROM = new Date(2026,4,1); // 1 May 2026
+function getJcGaps(){
+  const nums=data
+    .filter(r=>{ const dt=parseJcDate(r.date); return dt&&dt>=GAP_CHECK_FROM; })
+    .map(r=>parseInt(r.jcNo)).filter(n=>!isNaN(n)).sort((a,b)=>a-b);
+  if(nums.length<2) return [];
+  const missing=[];
+  for(let i=0;i<nums.length-1;i++){for(let n=nums[i]+1;n<nums[i+1];n++) missing.push(n);}
+  return missing;
+}
+function showGapModal(missingNums,context){
+  const old=document.getElementById("gapModalOverlay");
+  if(old) old.remove();
+  const overlay=document.createElement("div");
+  overlay.className="gap-overlay";
+  overlay.id="gapModalOverlay";
+  const chips=missingNums.map(n=>`<span class="gap-chip">JC# ${n}</span>`).join("");
+  const contextNote=context==="save"?"Naya JC save hone ke baad series check hua (1.5.26 se):":"JC Register series check (1.5.26 se) — yeh numbers missing hain:";
+  overlay.innerHTML=`<div class="gap-modal">
+    <div class="gap-modal-head">
+      <div class="gap-icon">⚠️</div>
+      <div class="gap-modal-head-text">
+        <h3>JC Series Mein Gap Mili!</h3>
+        <p>${missingNums.length} JC number${missingNums.length>1?"s":""} missing ${missingNums.length>1?"hain":"hai"}</p>
+      </div>
+    </div>
+    <div class="gap-modal-body">
+      <p class="gap-info">${contextNote}</p>
+      <div class="gap-chips">${chips}</div>
+      <p class="gap-info" style="font-size:11px;color:#dc2626">⚠️ Yeh JC numbers register mein nahi hain. Kripaya check karein ki entry miss toh nahi hui.</p>
+    </div>
+    <div class="gap-modal-foot">
+      <button class="gap-btn-ignore" onclick="document.getElementById('gapModalOverlay').remove()">Baad Mein Dekhta Hoon</button>
+      <button class="gap-btn-ok" onclick="document.getElementById('gapModalOverlay').remove();setScreen('jcregister')">JC Register Kholo</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
+}
+function checkAndAlertGaps(context){
+  const missing=getJcGaps();
+  if(missing.length>0) showGapModal(missing,context||"manual");
+  else if(context==="manual") showToast("✅ JC Series bilkul sahi hai — koi gap nahi!");
+}
+
+function showToast(msg,type=""){
+  const t=document.createElement("div");
+  t.className="toast"+(type?" "+type:"");
+  t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),3000);
+}
+
+// ================================================================
+//  SUPABASE BACKEND
+// ================================================================
+const SB_URL  = "https://crndggicvngxtpgvliho.supabase.co";
+const SB_KEY  = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNybmRnZ2ljdm5neHRwZ3ZsaWhvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyMTMxNTEsImV4cCI6MjA5NTc4OTE1MX0.3yU6lbWtnN49uaLg9U3K1Q6GjYUQqfocODNRc-WtTJg";
+const SB_TABLE = "jc_entries";
+
+function sbHeaders(){
+  return {"Content-Type":"application/json","apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY};
+}
+
+function sbSetStatus(state, msg){
+  const el=document.getElementById("sbStatus");
+  const dot=document.getElementById("sbDot");
+  const txt=document.getElementById("sbStatusTxt");
+  if(!el) return;
+  el.className="sb-status "+state;
+  dot.className="sb-dot "+(state==="on"?"green":state==="busy"?"blue":"red");
+  txt.textContent=msg;
+}
+
+function sbToRow(r){
+  return {
+    id:r.id, date:r.date, jc_no:r.jcNo, mech:r.mech, cust:r.cust,
+    check_head:r.check, mobile:r.mobile||"",
+    cash_entries:JSON.stringify(r.cashEntries||[]),
+    card_entries:JSON.stringify(r.cardEntries||[]),
+    cash:r.cash||0, card:r.card||0,
+    total:r.total||0, paid:r.paid||0, balance:r.balance||0,
+    status:r.status, bill_no:r.billNo||"", remark:r.remark||""
+  };
+}
+
+function sbFromRow(r){
+  return {
+    id:r.id, date:r.date||"", jcNo:r.jc_no||"", mech:r.mech||"", cust:r.cust||"",
+    check:r.check_head||"YES", mobile:r.mobile||"",
+    cashEntries:r.cash_entries?JSON.parse(r.cash_entries):[{amt:r.cash||0,date:r.date||""}],
+    cardEntries:r.card_entries?JSON.parse(r.card_entries):[{amt:r.card||0,date:r.date||""}],
+    cash:r.cash||0, card:r.card||0,
+    total:r.total||0, paid:r.paid||0, balance:r.balance||0,
+    status:r.status||"OPEN", billNo:r.bill_no||"", remark:r.remark||""
+  };
+}
+
+// Load all rows from Supabase
+async function sbLoad(){
+  sbSetStatus("busy","Connecting...");
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?select=*&order=id.asc`, {headers:sbHeaders()});
+    if(res.status === 401 || res.status === 403){
+      sbSetStatus("err","Table setup zaroori hai ↓");
+      showSbSetupModal();
+      renderNav(); renderMain();
+      return;
+    }
+    if(res.status === 404 || res.status === 406){
+      sbSetStatus("err","Table nahi mili — setup karo");
+      showSbSetupModal();
+      renderNav(); renderMain();
+      return;
+    }
+    if(!res.ok){
+      const errBody = await res.text();
+      // PostgREST returns 404-like when table doesn't exist
+      if(errBody.includes("does not exist") || errBody.includes("relation")){
+        sbSetStatus("err","Table nahi mili — setup karo");
+        showSbSetupModal();
+        renderNav(); renderMain();
+        return;
+      }
+      throw new Error("HTTP "+res.status+" — "+errBody.slice(0,100));
+    }
+    const rows = await res.json();
+    if(rows && rows.length > 0){
+      data = rows.map(sbFromRow);
+      nextId = Math.max(...data.map(r=>r.id), 0) + 1;
+      lsSave();
+    }
+    sbSetStatus("on","Connected ✓ ("+data.length+" entries)");
+    const el=document.getElementById("sbLastSync");
+    if(el) el.textContent="Loaded: "+new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+    renderNav(); renderMain();
+  } catch(e){
+    sbSetStatus("err","Network error — offline mode");
+    console.warn("Supabase load failed:", e);
+    renderNav(); renderMain();
+  }
+}
+
+function showSbSetupModal(){
+  if(document.getElementById("sbSetupModal")) return;
+  const SQL = `CREATE TABLE jc_entries (
+  id          bigint PRIMARY KEY,
+  date        text,
+  jc_no       text,
+  mech        text,
+  cust        text,
+  check_head  text DEFAULT 'YES',
+  mobile      text,
+  cash_entries text,
+  card_entries text,
+  cash        numeric DEFAULT 0,
+  card        numeric DEFAULT 0,
+  total       numeric DEFAULT 0,
+  paid        numeric DEFAULT 0,
+  balance     numeric DEFAULT 0,
+  status      text DEFAULT 'OPEN',
+  bill_no     text,
+  remark      text,
+  created_at  timestamptz DEFAULT now()
+);
+
+ALTER TABLE jc_entries ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "anon_all" ON jc_entries
+  FOR ALL TO anon USING (true) WITH CHECK (true);`;
+
+  const modal = document.createElement("div");
+  modal.id = "sbSetupModal";
+  modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  modal.innerHTML = `
+  <div style="background:#fff;border-radius:14px;max-width:600px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.4)">
+    <div style="background:#1a2744;color:#fff;padding:18px 22px;border-radius:14px 14px 0 0;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:16px;font-weight:800">⚙️ Supabase Table Setup</div>
+        <div style="font-size:11px;color:#93c5fd;margin-top:3px">Sirf ek baar karna hai — 2 minute ka kaam</div>
+      </div>
+      <button onclick="document.getElementById('sbSetupModal').remove()" style="background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer">×</button>
+    </div>
+    <div style="padding:20px 22px">
+      <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:12px;color:#92400e">
+        <b>❗ Supabase mein "jc_entries" table nahi mili.</b><br>Neeche diya SQL run karo aur page refresh karo.
+      </div>
+
+      <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:6px">📋 Steps:</div>
+      <ol style="font-size:12px;color:#374151;line-height:2;padding-left:18px;margin-bottom:14px">
+        <li><a href="https://supabase.com/dashboard" target="_blank" style="color:#1d4ed8;font-weight:700">supabase.com/dashboard</a> kholein</li>
+        <li>Apna project open karein</li>
+        <li>Left menu → <b>SQL Editor</b> click karein</li>
+        <li>Neeche diya SQL copy karein aur paste karein</li>
+        <li><b>Run</b> dabao (ya Ctrl+Enter)</li>
+        <li>Wapas aao aur page <b>Refresh</b> karo</li>
+      </ol>
+
+      <div style="position:relative">
+        <pre id="sbSqlBox" style="background:#0f172a;color:#93c5fd;border-radius:8px;padding:14px;font-size:11px;font-family:monospace;white-space:pre;overflow-x:auto;line-height:1.6;margin:0">${SQL}</pre>
+        <button onclick="
+          navigator.clipboard.writeText(document.getElementById('sbSqlBox').textContent)
+            .then(()=>{this.textContent='✅ Copied!';setTimeout(()=>this.textContent='📋 Copy SQL',2000)})
+            .catch(()=>{});
+        " style="position:absolute;top:8px;right:8px;padding:5px 12px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-size:11px;cursor:pointer;font-weight:700">📋 Copy SQL</button>
+      </div>
+
+      <button onclick="location.reload()" style="margin-top:16px;width:100%;padding:11px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">🔄 SQL Run kar liya — Page Refresh Karo</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+// Upsert one row (insert or update)
+
+// ── Delete with password ──
+const EDIT_PASS = "987";
+
+function openEdit(id){
+  const pwd = prompt("✏️ Edit karne ke liye password daalo:");
+  if(pwd === null) return;
+  if(pwd !== EDIT_PASS){
+    showToast("❌ Galat password — edit allowed nahi!", "err");
+    return;
+  }
+  const row = data.find(r=>r.id===id);
+  if(!row) return;
+  editEntry = row;
+  fState = entryToFState(row);
+  setScreen("jcregister");
+}
+
+function deleteRow(id){
+  const pwd = prompt("Delete karne ke liye password daalo:");
+  if(pwd === null) return; // cancelled
+  if(pwd !== "admin123"){
+    showToast("❌ Galat password!", "err");
+    return;
+  }
+  const row = data.find(r=>r.id===id);
+  const name = row ? (row.cust + " (JC " + row.jcNo + ")") : "entry";
+  if(!confirm("Confirm: \"" + name + "\" delete karein?")) return;
+  data = data.filter(r=>r.id!==id);
+  lsSave();
+  sbDelete(id);
+  renderNav(); renderMain();
+  showToast("🗑️ Entry delete ho gayi!");
+}
+
+async function sbUpsert(row){
+  if(VIEW_ONLY) return;
+  try {
+    await fetch(`${SB_URL}/rest/v1/${SB_TABLE}`, {
+      method:"POST",
+      headers:{...sbHeaders(),"Prefer":"resolution=merge-duplicates"},
+      body:JSON.stringify(sbToRow(row))
+    });
+    const el=document.getElementById("sbLastSync");
+    if(el) el.textContent="Saved: "+new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+  } catch(e){ console.warn("Supabase upsert failed:", e); }
+}
+
+// Delete one row
+async function sbDelete(id){
+  if(VIEW_ONLY) return;
+  try {
+    await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?id=eq.${id}`, {
+      method:"DELETE", headers:sbHeaders()
+    });
+  } catch(e){ console.warn("Supabase delete failed:", e); }
+}
+
+// Supabase Sync All
+const SB_PASS = "admin123";
+let sbUnlocked = false;
+
+function sbUnlock(){
+  const v = (document.getElementById("sbPassInp")||{}).value||"";
+  if(v === SB_PASS){
+    sbUnlocked = true;
+    document.getElementById("sbLockView").style.display = "none";
+    document.getElementById("sbUnlockView").style.display = "block";
+    showToast("Supabase Sync unlocked \u2713");
+  } else {
+    const inp = document.getElementById("sbPassInp");
+    if(inp){ inp.style.borderColor="#f87171"; inp.value=""; inp.placeholder="Wrong password!"; setTimeout(()=>{inp.style.borderColor="";inp.placeholder="Password daalo...";},1500); }
+  }
+}
+
+function sbLock(){
+  sbUnlocked = false;
+  document.getElementById("sbLockView").style.display = "block";
+  document.getElementById("sbUnlockView").style.display = "none";
+  const inp = document.getElementById("sbPassInp");
+  if(inp) inp.value = "";
+}
+
+async function sbSyncAll(){
+  if(!sbUnlocked){ showToast("Pehle unlock karo","err"); return; }
+  if(data.length === 0){ showToast("Koi data nahi hai sync karne ke liye","err"); return; }
+  sbSetStatus("busy","Syncing "+data.length+" entries...");
+  showToast("Supabase mein sync ho raha hai... ("+data.length+" entries)");
+  try {
+    await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?id=gte.0`, {method:"DELETE",headers:sbHeaders()});
+    const rows = data.map(sbToRow);
+    const BATCH = 100;
+    for(let i=0;i<rows.length;i+=BATCH){
+      const batch=rows.slice(i,i+BATCH);
+      const res=await fetch(`${SB_URL}/rest/v1/${SB_TABLE}`,{
+        method:"POST",
+        headers:{...sbHeaders(),"Prefer":"resolution=merge-duplicates"},
+        body:JSON.stringify(batch)
+      });
+      if(!res.ok){const e=await res.text();throw new Error(e);}
+    }
+    sbSetStatus("on","Synced \u2713 ("+data.length+" entries)");
+    const el=document.getElementById("sbLastSync");
+    if(el) el.textContent="Sync All: "+new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+    showToast("\u2705 Supabase Sync All complete! "+data.length+" entries saved.");
+  } catch(e){
+    sbSetStatus("err","Sync failed!");
+    showToast("Sync failed: "+String(e).slice(0,60),"err");
+    console.error("sbSyncAll error:",e);
+  }
+}
+
+// ================================================================
+//  END SUPABASE BACKEND
+// ================================================================
+
+// ================================================================
+//  GOOGLE SHEETS AUTO-SYNC
+// ================================================================
+let GS_URL = localStorage.getItem("gs_script_url") || "";
+
+const APPS_SCRIPT_CODE = `const SHEET = "JC Register";
+function doGet(e){return json({status:"ok",ping:true});}
+function doPost(e){
+  const body=JSON.parse(e.postData.contents);
+  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  let ws=ss.getSheetByName(SHEET);
+  if(!ws){
+    ws=ss.insertSheet(SHEET);
+    const hdrs=["ID","DATE","JC NO.","MECHANIC","CUSTOMER NAME","CHECK HEAD","MOBILE NO.","CASH ₹","CARD/UPI ₹","TOTAL AMT ₹","PAID AMT ₹","BALANCE ₹","STATUS","BILL NO.","REMARK/GSTIN"];
+    ws.getRange(1,1,1,hdrs.length).setValues([hdrs]).setFontWeight("bold").setBackground("#1a2744").setFontColor("#93c5fd");
+    ws.setFrozenRows(1);
+  }
+  if(body.action==="syncAll"){
+    const last=ws.getLastRow();
+    if(last>1) ws.deleteRows(2,last-1);
+    const rows=body.rows.map(toArr);
+    if(rows.length) ws.getRange(2,1,rows.length,15).setValues(rows);
+    autoFmt(ws);
+  } else if(body.action==="upsert"){
+    const r=body.row;
+    const vals=ws.getDataRange().getValues();
+    let found=false;
+    for(let i=1;i<vals.length;i++){
+      if(String(vals[i][0])===String(r.id)){ws.getRange(i+1,1,1,15).setValues([toArr(r)]);found=true;break;}
+    }
+    if(!found) ws.appendRow(toArr(r));
+    autoFmt(ws);
+  }
+  return json({status:"ok"});
+}
+function toArr(r){return[r.id,r.DATE,r.JC,r.MECH,r.CUST,r.CHECK,r.MOBILE,r.CASH,r.CARD,r.TOTAL,r.PAID,r.BAL,r.STATUS,r.BILL,r.REMARK];}
+function autoFmt(ws){
+  const last=ws.getLastRow();if(last<2)return;
+  const sc=ws.getRange(2,13,last-1,1).getValues();
+  for(let i=0;i<sc.length;i++){
+    ws.getRange(i+2,1,1,15).setBackground(sc[i][0]==="CLOSED"?"#f0fff4":sc[i][0]==="OPEN"?"#fff8f0":"#fffbeb");
+  }
+}
+function json(obj){return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);}`;
+
+function rowToGS(r){
+  return {id:r.id,DATE:r.date,JC:r.jcNo,MECH:r.mech,CUST:r.cust,CHECK:r.check,MOBILE:r.mobile||"",
+    CASH:r.cash||0,CARD:r.card||0,TOTAL:r.total,PAID:r.paid,BAL:r.balance,STATUS:r.status,BILL:r.billNo||"",REMARK:r.remark||""};
+}
+
+function gsSetStatus(state, msg){
+  const el=document.getElementById("gsStatus");
+  const dot=document.getElementById("gsDot");
+  const txt=document.getElementById("gsStatusTxt");
+  if(!el) return;
+  el.className="gs-status "+state;
+  dot.className="gs-dot "+(state==="on"?"green":state==="busy"?"blue":state==="err"?"red":"grey");
+  txt.textContent=msg;
+}
+
+function gsSaveUrl(){
+  const v=(document.getElementById("gsUrlInp")||{}).value||"";
+  const url=v.trim();
+  if(!url){showToast("URL daalo pehle","err");return;}
+  if(!url.startsWith("https://script.google.com")){showToast("Yeh Apps Script URL nahi hai","err");return;}
+  GS_URL=url;
+  localStorage.setItem("gs_script_url",GS_URL);
+  gsSetStatus("busy","Testing...");
+  fetch(GS_URL+"?action=ping",{method:"GET"})
+    .then(r=>r.json())
+    .then(d=>{
+      if(d.ping||d.status==="ok"){gsSetStatus("on","Connected ✓");showToast("Google Sheets se connect ho gaya ✓");}
+      else{gsSetStatus("err","Error — check URL");}
+    })
+    .catch(()=>{
+      gsSetStatus("on","Saved ✓ (sync to verify)");
+      showToast("URL save hua! Ab 'Sync All' karo ek baar.");
+    });
+}
+
+function gsSend(action, payload){
+  if(!GS_URL) return;
+  fetch(GS_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...payload})})
+    .then(()=>{
+      const t=new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+      const el=document.getElementById("gsLastSync");
+      if(el) el.textContent="Last sync: "+t;
+      gsSetStatus("on","Synced ✓");
+    })
+    .catch(()=>gsSetStatus("err","Sync failed"));
+}
+
+function gsSyncAll(){
+  if(!GS_URL){showToast("Pehle GS URL save karo","err");return;}
+  gsSetStatus("busy","Syncing "+data.length+" entries...");
+  showToast("Syncing to Google Sheets...");
+  gsSend("syncAll",{rows:data.map(rowToGS)});
+}
+
+function gsUpsert(row){
+  if(!GS_URL) return;
+  gsSend("upsert",{row:rowToGS(row)});
+}
+
+function gsShowGuide(){
+  const modal=document.createElement("div");
+  modal.className="gs-modal-bg";
+  modal.innerHTML=`
+  <div class="gs-modal">
+    <div class="gs-modal-head">
+      <div style="font-size:17px;font-weight:800;margin-bottom:4px">🔗 Google Sheets Setup Guide</div>
+      <div style="font-size:12px;color:#93c5fd">Sirf ek baar karo — phir sab automatic!</div>
+      <button onclick="this.closest('.gs-modal-bg').remove()" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:22px;cursor:pointer;color:#64748b">×</button>
+    </div>
+    <div class="gs-modal-body">
+      <div class="gs-step"><h4>📄 Step 1 — Nayi Google Sheet banao</h4>
+        <ol><li><a href="https://sheets.google.com" target="_blank" style="color:#1d4ed8;font-weight:700">sheets.google.com</a> kholein</li>
+        <li>Nayi Blank Sheet banao</li></ol></div>
+      <div class="gs-step"><h4>⚙️ Step 2 — Apps Script Editor</h4>
+        <ol><li>Menu: <b>Extensions → Apps Script</b></li>
+        <li>Purana code delete karo</li>
+        <li>Neeche diya code copy karke paste karo</li>
+        <li><b>Ctrl+S</b> save karo</li></ol></div>
+      <div style="position:relative">
+        <div class="gs-code" id="gsCodeBox">${APPS_SCRIPT_CODE.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div>
+        <button onclick="navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(()=>{this.textContent='✅ Copied!';setTimeout(()=>this.textContent='📋 Copy',2000)})" style="position:absolute;top:8px;right:8px;padding:5px 12px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-size:11px;cursor:pointer;font-weight:700" id="copyCodeBtn">📋 Copy</button>
+      </div>
+      <div class="gs-step"><h4>🚀 Step 3 — Deploy</h4>
+        <ol><li><b>Deploy → New Deployment</b></li>
+        <li>Type: <b>Web App</b></li>
+        <li>Execute as: <b>Me</b></li>
+        <li>Who has access: <b>Anyone</b></li>
+        <li>Deploy → Permission Allow karo</li>
+        <li><b>Web app URL copy karo</b></li></ol></div>
+      <div class="gs-step" style="border-left-color:#16a34a;background:#f0fdf4">
+        <h4 style="color:#166534">✅ Step 4 — URL sidebar mein paste karo</h4>
+        <p>Sidebar mein URL paste karo → <b>💾 Save</b> → <b>🔄 Sync All</b></p>
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener("click",e=>{if(e.target===modal)modal.remove();});
+}
+
+// ── Tally Lock/Unlock ──
+function tallyUnlock(){
+  const inp = document.getElementById("tallyPassInp");
+  const v = (inp||{}).value||"";
+  if(v === TALLY_LOCK_PASS){
+    window._tallyUnlocked = true;
+    renderMain();
+    showToast("Tally Confirm Unlocked ✓");
+  } else {
+    if(inp){ inp.style.borderColor="#f87171"; inp.value=""; inp.placeholder="Wrong password!"; setTimeout(()=>{inp.style.borderColor="";inp.placeholder="Password daalo...";},1500); }
+  }
+}
+
+// Restore GS URL on load
+(function gsInit(){
+  if(GS_URL){
+    const inp=document.getElementById("gsUrlInp");
+    if(inp) inp.value=GS_URL;
+    gsSetStatus("on","Connected ✓");
+  }
+})();
+
+const GS_PASS = "admin123";
+let gsUnlocked = false;
+
+function gsUnlock(){
+  const v = (document.getElementById("gsPassInp")||{}).value||"";
+  if(v === GS_PASS){
+    gsUnlocked = true;
+    document.getElementById("gsLockView").style.display = "none";
+    document.getElementById("gsUnlockView").style.display = "block";
+    // Restore URL if saved
+    if(GS_URL){
+      const inp = document.getElementById("gsUrlInp");
+      if(inp) inp.value = GS_URL;
+      gsSetStatus("on","Connected ✓");
+    }
+    showToast("Google Sheets unlocked ✓");
+  } else {
+    const inp = document.getElementById("gsPassInp");
+    if(inp){ inp.style.borderColor="#f87171"; inp.value=""; inp.placeholder="Wrong password!"; setTimeout(()=>{inp.style.borderColor="";inp.placeholder="Password daalo...";},1500); }
+  }
+}
+
+function gsLock(){
+  gsUnlocked = false;
+  document.getElementById("gsLockView").style.display = "block";
+  document.getElementById("gsUnlockView").style.display = "none";
+  const inp = document.getElementById("gsPassInp");
+  if(inp) inp.value = "";
+}
+
+// ================================================================
+//  END GOOGLE SHEETS SYNC
+// ================================================================
+
+
+// ================================================================
+//  VIEW-ONLY MODE
+// ================================================================
+const _urlParams = new URLSearchParams(window.location.search);
+const VIEW_ONLY = (_urlParams.get("view")==="true" && _urlParams.get("pass")==="123");
+
+function initViewMode(){
+  if(!VIEW_ONLY) return;
+  document.body.classList.add("view-mode");
+  // Insert banner
+  const banner = document.createElement("div");
+  banner.className = "view-banner";
+  banner.innerHTML = `👁️ VIEW ONLY MODE — Editing disabled &nbsp;|&nbsp; <span style="opacity:.7;font-size:10px">Read-only link</span>`;
+  document.body.prepend(banner);
+}
+
+function applyViewOnly(){
+  if(!VIEW_ONLY) return;
+  // Remove edit buttons
+  document.querySelectorAll(".edit-btn").forEach(b=>b.remove());
+  // Remove New JC button
+  document.querySelectorAll("button").forEach(b=>{
+    if(b.textContent.includes("+ New JC")) b.remove();
+  });
+  // Disable all form inputs (if someone navigates to newjc manually)
+  document.querySelectorAll("input,select,textarea").forEach(el=>{
+    el.disabled=true; el.style.pointerEvents="none"; el.style.opacity=".6";
+  });
+}
+
+// Patch renderMain to apply view-only after render
+const _origRenderMain = renderMain;
+window.renderMain = function(){
+  _origRenderMain();
+  if(VIEW_ONLY) applyViewOnly();
+};
+
+// Patch setScreen to block edit screens in view mode
+const _origSetScreen = setScreen;
+window.setScreen = function(s){
+  if(VIEW_ONLY && (s==="newjc")) { showToast("View-only mode mein editing allowed nahi hai","err"); return; }
+  _origSetScreen(s);
+};
+
+initViewMode();
+
+// ================================================================
+//  INIT — Load from Supabase then render
+// ================================================================
+sbLoad(); // loads from cloud, then calls renderNav()+renderMain() internally
+
+</script>
+</body>
+</html>
